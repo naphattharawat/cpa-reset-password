@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PROVIDERS, challengeOf, cpaConfig, newVerifier, sealState } from '@/lib/cpa';
+import { audit, clientIp } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const cfg = cpaConfig();
+  const ip = clientIp(req);
   if (!cfg.enabled || !cfg.clientId) {
     return NextResponse.json({ error: 'ยังไม่ได้เปิดใช้งาน CPA SSO' }, { status: 503 });
   }
   const provider = req.nextUrl.searchParams.get('provider');
   if (provider && !(PROVIDERS as readonly string[]).includes(provider)) {
+    await audit('anonymous', 'cpa_login_start', '-', ip, { result: 'fail', reason: 'bad_provider' });
     return NextResponse.json({ error: 'provider ไม่ถูกต้อง' }, { status: 400 });
   }
 
@@ -26,5 +29,6 @@ export async function GET(req: NextRequest) {
   });
   if (provider) q.set('provider', provider);
 
+  await audit('anonymous', 'cpa_login_start', provider || 'any', ip, { result: 'ok' });
   return NextResponse.json({ url: `${cfg.base}/auth/authorize?${q}`, state });
 }

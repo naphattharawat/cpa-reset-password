@@ -7,6 +7,7 @@ const MENU = [
   { href: '/', label: '1. เปลี่ยนรหัสผ่าน HOSxP' },
   { href: '/providerid', label: '2. เปิด/ปิด login ProviderID' },
   { href: '/admins', label: '3. จัดการผู้ดูแล' },
+  { href: '/audit', label: '4. ประวัติการใช้งาน' },
 ];
 
 export function AdminNav() {

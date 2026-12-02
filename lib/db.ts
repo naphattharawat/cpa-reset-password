@@ -1,7 +1,7 @@
 import { Pool } from 'pg';
 import { appendLine } from './store';
 
-// เชื่อมต่อ HOSxP (PostgreSQL) เท่านั้น: SELECT opduser และ UPDATE opduser/officer — ไม่สร้างตารางใด ๆ
+// เชื่อมต่อ HOSxP (PostgreSQL) เท่านั้น — ไม่สร้างตารางใด ๆ
 const g = globalThis as unknown as { __hosxpPool?: Pool };
 
 export const pool: Pool =
@@ -20,10 +20,34 @@ export const pool: Pool =
   }));
 pool.on('error', (e) => console.error('pg pool error:', e.message));
 
-/** บันทึก audit เป็นไฟล์ data/audit.log (หนึ่งบรรทัดต่อหนึ่ง JSON) */
-export async function audit(actor: string, action: string, loginname: string, ip?: string | null) {
+export function clientIp(req: Request): string | null {
+  const xf = req.headers.get('x-forwarded-for');
+  return (xf ? xf.split(',')[0].trim() : req.headers.get('x-real-ip')) || null;
+}
+
+const clean = (s: unknown, n = 64) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, n);
+
+/** เลข cid แบบปิดบัง ใช้ใน audit เท่านั้น */
+export const maskCid = (cid: string) => `***${cid.slice(-4)}`;
+
+/**
+ * บันทึก audit เป็นไฟล์รายวัน data/audit-YYYY-MM-DD.log (หนึ่งบรรทัดต่อหนึ่ง JSON)
+ * ห้ามใส่รหัสผ่าน, token, ลิงก์ หรือ secret ใน target/detail
+ */
+export async function audit(
+  actor: string,
+  action: string,
+  target: string,
+  ip?: string | null,
+  detail?: Record<string, unknown>,
+) {
   try {
-    await appendLine('audit.log', JSON.stringify({ at: new Date().toISOString(), actor, action, loginname, ip: ip ?? null }));
+    const now = new Date();
+    const day = now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+    await appendLine(
+      `audit-${day}.log`,
+      JSON.stringify({ at: now.toISOString(), actor: clean(actor), action: clean(action, 40), target: clean(target, 128), ip: ip ?? null, ...detail }),
+    );
   } catch (e) {
     console.error('audit failed', e);
   }
