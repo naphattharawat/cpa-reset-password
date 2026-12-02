@@ -1,5 +1,4 @@
 import crypto from 'crypto';
-import type { RowDataPacket, ResultSetHeader } from 'mysql2';
 import { pool } from './db';
 
 export type HosxpUser = {
@@ -16,45 +15,39 @@ function hashPassword(pw: string): string {
   return crypto.createHash('md5').update(pw, 'utf8').digest('hex').toUpperCase();
 }
 
-/** ค้นหาจาก loginname หรือชื่อ-สกุล (opduser.name) */
+/** ค้นหาจาก loginname หรือชื่อ-สกุล (opduser.name) — ไม่สนตัวพิมพ์เล็ก/ใหญ่ */
 export async function searchUsers(q: string): Promise<HosxpUser[]> {
   const like = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
-  const [rows] = await pool.query<RowDataPacket[]>(
+  const r = await pool.query(
     `SELECT loginname, name, groupname, entryposition, account_disable
        FROM opduser
-      WHERE loginname LIKE ? OR name LIKE ?
-      ORDER BY (loginname = ?) DESC, name
+      WHERE loginname ILIKE $1 OR name ILIKE $1
+      ORDER BY (loginname = $2) DESC, name
       LIMIT 50`,
-    [like, like, q],
+    [like, q],
   );
-  return rows as unknown as HosxpUser[];
+  return r.rows as HosxpUser[];
 }
 
 export async function userExists(loginname: string): Promise<boolean> {
-  const [rows] = await pool.query<RowDataPacket[]>(
-    'SELECT 1 FROM opduser WHERE loginname = ? LIMIT 1',
-    [loginname],
-  );
-  return rows.length > 0;
+  const r = await pool.query('SELECT 1 FROM opduser WHERE loginname = $1 LIMIT 1', [loginname]);
+  return (r.rowCount ?? 0) > 0;
 }
 
 /** อัปเดตทั้ง opduser.passweb และ officer.officer_login_password_md5 (MD5 ตัวพิมพ์ใหญ่) ใน transaction เดียว */
 export async function setPassword(loginname: string, newPassword: string): Promise<boolean> {
   const hash = hashPassword(newPassword);
-  const conn = await pool.getConnection();
+  const client = await pool.connect();
   try {
-    await conn.beginTransaction();
-    await conn.query<ResultSetHeader>('UPDATE opduser SET passweb = ? WHERE loginname = ?', [hash, loginname]);
-    await conn.query<ResultSetHeader>(
-      'UPDATE officer SET officer_login_password_md5 = ? WHERE officer_login_name = ?',
-      [hash, loginname],
-    );
-    await conn.commit();
+    await client.query('BEGIN');
+    await client.query('UPDATE opduser SET passweb = $1 WHERE loginname = $2', [hash, loginname]);
+    await client.query('UPDATE officer SET officer_login_password_md5 = $1 WHERE officer_login_name = $2', [hash, loginname]);
+    await client.query('COMMIT');
     return true;
   } catch (e) {
-    await conn.rollback();
+    await client.query('ROLLBACK').catch(() => {});
     throw e;
   } finally {
-    conn.release();
+    client.release();
   }
 }
