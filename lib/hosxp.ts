@@ -7,6 +7,9 @@ export type HosxpUser = {
   groupname: string | null;
   entryposition: string | null;
   account_disable: string | null;
+  doctorcode: string | null;
+  /** doctor.force_provider_id_login ('Y'/'N') — null ถ้า user ไม่ผูกกับ doctor */
+  provider_login: string | null;
 };
 
 function hashPassword(pw: string): string {
@@ -19,10 +22,12 @@ function hashPassword(pw: string): string {
 export async function searchUsers(q: string): Promise<HosxpUser[]> {
   const like = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
   const r = await pool.query(
-    `SELECT loginname, name, groupname, entryposition, account_disable
-       FROM opduser
-      WHERE loginname ILIKE $1 OR name ILIKE $1
-      ORDER BY (loginname = $2) DESC, name
+    `SELECT u.loginname, u.name, u.groupname, u.entryposition, u.account_disable,
+            u.doctorcode, d.force_provider_id_login AS provider_login
+       FROM opduser u
+       LEFT JOIN doctor d ON d.code = u.doctorcode
+      WHERE u.loginname ILIKE $1 OR u.name ILIKE $1
+      ORDER BY (u.loginname = $2) DESC, u.name
       LIMIT 50`,
     [like, q],
   );

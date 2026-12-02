@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api, BASE } from '@/lib/client';
+import { api } from '@/lib/client';
+import { AdminNav } from '../AdminNav';
 
 type A = { cid: string; name: string | null; added_by: string; added_at: string; last_login: string | null; source: 'env' | 'web' };
 
@@ -40,12 +41,12 @@ export default function AdminsPage() {
 
   return (
     <div className="wrap">
+      <AdminNav />
       <div className="top">
         <div>
           <h1>จัดการผู้ดูแลระบบ</h1>
           <div className="muted">ผู้ที่เข้าสู่ระบบด้วย CPA SSO แล้วมีเลขบัตรประชาชนตรงกับรายชื่อนี้จะเข้าใช้งานได้</div>
         </div>
-        <a href={`${BASE}/`}><button type="button">← กลับหน้าหลัก</button></a>
       </div>
 
       <form className="card" onSubmit={add}>

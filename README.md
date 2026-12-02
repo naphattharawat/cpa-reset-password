@@ -160,3 +160,13 @@ pm2 save
 ```
 
 ค่าในไฟล์ `.env.local` จะถูกโหลดอัตโนมัติ ถ้าแก้ `.env.local` ให้ `pm2 restart hosxp-reset-password` และถ้าแก้ `BASE_URL` หรือ `CPA_AUTH_ENABLED` ต้อง `npm run build` ใหม่ก่อน ตั้ง proxy (nginx) ให้ชี้มาที่ `http://127.0.0.1:3011`
+
+## เมนูในระบบ
+
+1. **เปลี่ยนรหัสผ่าน HOSxP** (`/`) — ตั้งรหัสใหม่หรือสร้างลิงก์ one-time
+2. **เปลี่ยนการ login ProviderID** (`/providerid`) — ดูรายชื่อ `doctor` ที่ `force_provider_id_login = 'Y'` แล้วกดเปลี่ยนทั้งหมดเป็น `'N'` ระบบจะจำรายชื่อ (`doctor.code`) ไว้ใน `data/providerid-snapshot.json` แล้วกด **คืนค่า** เพื่อเปลี่ยนกลับเป็น `'Y'` เฉพาะคนเหล่านั้น
+3. **จัดการผู้ดูแล** (`/admins`)
+
+ในหน้าเมนูที่ 1 มีปุ่มเปิด/ปิดการบังคับ ProviderID รายบุคคลด้วย (เชื่อม `opduser.doctorcode` → `doctor.code`; user ที่ไม่มี doctorcode จะแสดง "—")
+
+เมนูที่ 2 ต้องให้ DB user มีสิทธิ์ `SELECT, UPDATE` บนตาราง `doctor` (`GRANT SELECT, UPDATE ON doctor TO hosxp_reset;`) ถ้าเปลี่ยนเป็น N แล้วยังไม่ได้คืนค่า การกดเปลี่ยนซ้ำจะรวมรายชื่อใหม่เข้ากับรายชื่อเดิม

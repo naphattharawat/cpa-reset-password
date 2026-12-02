@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { api, BASE } from '@/lib/client';
+import { api } from '@/lib/client';
+import { AdminNav } from './AdminNav';
 import { generatePassword, validatePassword } from '@/lib/policy';
 import { PolicyList } from './PolicyList';
 
@@ -10,6 +11,8 @@ type U = {
   groupname: string | null;
   entryposition: string | null;
   account_disable: string | null;
+  doctorcode: string | null;
+  provider_login: string | null;
 };
 type Dlg = { kind: 'pw' | 'link'; user: U } | null;
 
@@ -19,6 +22,15 @@ export default function AdminPage() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [dlg, setDlg] = useState<Dlg>(null);
+
+  async function toggleProvider(u: U) {
+    const next = u.provider_login !== 'Y';
+    if (!confirm(`${next ? 'เปิด' : 'ปิด'}การบังคับ login ด้วย ProviderID ของ ${u.loginname} (${u.name || '-'}) ?`)) return;
+    setErr('');
+    const r = await api(`/api/users/${encodeURIComponent(u.loginname)}/providerid`, { method: 'POST', json: { enabled: next } });
+    if (r.ok) setUsers((l) => l && l.map((x) => (x.loginname === u.loginname ? { ...x, provider_login: next ? 'Y' : 'N' } : x)));
+    else setErr(r.data.error || 'บันทึกไม่สำเร็จ');
+  }
 
   async function search(e: React.FormEvent) {
     e.preventDefault();
@@ -33,21 +45,13 @@ export default function AdminPage() {
     setBusy(false);
   }
 
-  async function logout() {
-    await api('/api/login', { method: 'DELETE' });
-    window.location.href = `${BASE}/login`;
-  }
-
   return (
     <div className="wrap">
+      <AdminNav />
       <div className="top">
         <div>
-          <h1>รีเซ็ตรหัสผ่าน HOSxP</h1>
+          <h1>เปลี่ยนรหัสผ่าน HOSxP</h1>
           <div className="muted">ค้นหาด้วย user (loginname) หรือชื่อ-สกุล</div>
-        </div>
-        <div className="row">
-          <a href={`${BASE}/admins`}><button type="button">จัดการผู้ดูแล</button></a>
-          <button onClick={logout}>ออกจากระบบ</button>
         </div>
       </div>
 
@@ -64,7 +68,7 @@ export default function AdminPage() {
           ) : (
             <table>
               <thead>
-                <tr><th>User</th><th>ชื่อ-สกุล</th><th>กลุ่ม / ตำแหน่ง</th><th></th></tr>
+                <tr><th>User</th><th>ชื่อ-สกุล</th><th>กลุ่ม / ตำแหน่ง</th><th>บังคับ ProviderID</th><th></th></tr>
               </thead>
               <tbody>
                 {users.map((u) => (
@@ -72,6 +76,16 @@ export default function AdminPage() {
                     <td><b>{u.loginname}</b> {u.account_disable === 'Y' && <span className="tag off">ปิดใช้งาน</span>}</td>
                     <td>{u.name}</td>
                     <td className="muted">{[u.groupname, u.entryposition].filter(Boolean).join(' / ')}</td>
+                    <td>
+                      {u.provider_login === null ? (
+                        <span className="muted" title="user นี้ไม่ได้ผูกกับ doctor">—</span>
+                      ) : (
+                        <>
+                          <span className={u.provider_login === 'Y' ? 'tag on' : 'tag'}>{u.provider_login === 'Y' ? 'เปิด (Y)' : 'ปิด (N)'}</span>{' '}
+                          <button type="button" onClick={() => toggleProvider(u)}>{u.provider_login === 'Y' ? 'ปิด' : 'เปิด'}</button>
+                        </>
+                      )}
+                    </td>
                     <td className="act">
                       <button onClick={() => setDlg({ kind: 'pw', user: u })}>ตั้งรหัสผ่านใหม่</button>
                       <button onClick={() => setDlg({ kind: 'link', user: u })}>สร้างลิงก์ one-time</button>

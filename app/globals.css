@@ -47,3 +47,9 @@ ul.policy li::before { content: "â—‹ "; } ul.policy li.ok::before { content: "â—
 .sso-btn:focus-visible, .prov-btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 .prov-btn:hover:not(:disabled) { transform: translateY(-1px); border-color: #1261a0 !important; box-shadow: 0 2px 8px rgba(18,97,160,.15); }
 .sso-btn:disabled, .prov-btn:disabled { opacity: .6; cursor: not-allowed; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.nav a { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-decoration: none; font-size: .95rem; }
+.nav a:hover { border-color: var(--primary); }
+.nav a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.nav-logout { margin-left: auto; }
+.tag.on { color: var(--ok); border-color: var(--ok); }
