@@ -16,7 +16,11 @@ export const pool: Pool =
     options: process.env.HOSXP_DB_SCHEMA ? `-c search_path=${process.env.HOSXP_DB_SCHEMA}` : undefined,
     ssl: process.env.HOSXP_DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
     max: 5,
-    connectionTimeoutMillis: 8000,
+    connectionTimeoutMillis: 10000,
+    // กัน firewall/proxy ตัด connection ที่ idle เงียบ ๆ แล้วคำสั่งถัดไปพังด้วย "Connection terminated unexpectedly"
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000,
+    idleTimeoutMillis: 10000,
   }));
 pool.on('error', (e) => console.error('pg pool error:', e.message));
 

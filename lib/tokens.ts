@@ -31,7 +31,10 @@ export async function createToken(loginname: string, createdBy: string) {
   if (oldHash) m.del(rkey('token', oldHash));
   m.set(tkey(token), JSON.stringify(val), 'EX', ttlSec);
   m.set(ukey, sha(token), 'EX', ttlSec);
-  await m.exec();
+  const results = await m.exec();
+  // multi().exec() ไม่ throw เมื่อคำสั่งใดคำสั่งหนึ่งพลาด ต้องเช็กเอง
+  const bad = results?.find(([e]) => e);
+  if (!results || bad) throw bad?.[0] ?? new Error('redis multi failed');
   return { url: `${baseUrl()}/reset/${token}`, hours };
 }
 

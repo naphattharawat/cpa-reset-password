@@ -21,7 +21,11 @@ export async function POST(req: NextRequest, { params }: { params: { loginname: 
     return NextResponse.json({ url, hours });
   } catch (e) {
     console.error(e);
-    await audit(admin, 'create_link', loginname, ip, { result: 'fail', reason: 'error' });
+    await audit(admin, 'create_link', loginname, ip, {
+      result: 'fail',
+      reason: 'error',
+      error: e instanceof Error ? e.message.slice(0, 200) : 'unknown',
+    });
     return NextResponse.json({ error: 'สร้างลิงก์ไม่สำเร็จ' }, { status: 500 });
   }
 }
